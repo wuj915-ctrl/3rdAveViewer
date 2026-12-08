@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Basemap</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="script.js"></script>
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="info open">
+      <div class="info-text">
+        <h1>3rd Avenue Viewer!</h1>
+        <p>
+          The name “3rd Avenue Viewer” is inspired by the vintage Kodak Film
+          Viewers. I was always charmed by how intimate the experience of using
+          the viewer can feel. Like its namesake, the 3rd Avenue Viewer will be
+          drawing upon that to reflect my own experience of walking down third
+          avenue in Gowanus.
+        </p>
+        <p>
+          It is also an imagining of a new form generated from the quantitative
+          data (building height), and the qualitative data (constrictiveness, an
+          attribute I’ve associated with the streets according to how “tight”
+          they feel).
+        </p>
+        <p>
+          note: the height of the building in this visualization isn't to scale
+        </p>
+        <p class="info-controls">
+          WASD to move<br />
+          Mousewheel to Orbit
+        </p>
+      </div>
+      <button
+        class="info-toggle"
+        aria-label="About this viewer"
+        aria-expanded="true"
+      >
+        <span class="info-bar info-bar-h"></span>
+        <span class="info-bar info-bar-v"></span>
+      </button>
+    </div>
+    <!-- Shown while the mouse is over / near the prism -->
+    <h1 class="place-label">3rd Avenue</h1>
+  </body>
+</html>

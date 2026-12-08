@@ -1,0 +1,254 @@
+/* =========================================================================
+   STREET PAGE (street.html): one block of 3rd Ave as a lollipop chart.
+   Only the selected block is in full color; neighboring blocks are muted.
+
+   TO CHANGE THE LOOK, edit only the :root settings below. They're grouped by
+   what you see on the page:
+     PAGE · X AXIS · STICKS · HEADS · STREET NAME · ARROWS · TOOLTIP · LAYOUT
+   Everything after the :root block just wires those settings up.
+   (Live Server applies CSS edits instantly on save; no reload needed.)
+   ========================================================================= */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+:root {
+  /* ---- PAGE ---- */
+  --chart-bg: #dddddd;
+
+  /* ---- X AXIS (the ground line) ----
+     It has TWO parts, so set both:
+       "selected" = the stretch right under the selected block's lollipops (the part you notice)
+       "rest"     = the line continuing out to the left/right edges, under the neighbors
+     Weights are in pixels; below 1 draws a fainter-than-hairline line. */
+  --axis-selected-color: #a8a8a8;
+  --axis-selected-weight: 1;
+  --axis-rest-color: #cdcdcd;
+  --axis-rest-weight: 0.6;
+
+  /* ---- STICKS (the lollipop bars) ---- */
+  --chart-stick-weight: 1px; /* same for every lollipop (street.js snaps it to whole screen pixels) */
+  --chart-stick: #3a3a3a; /* selected block */
+  --chart-stick-muted: #bdbdbd; /* neighboring blocks */
+
+  /* ---- HEADS (the circles) ---- */
+  --chart-head: #8a8a8a; /* selected block */
+  --chart-head-size: 1.7vw; /* circle diameter, selected block */
+  --chart-head-hover: #c36262; /* the one under the mouse (selected block only) */
+  --chart-head-muted: #b0b0b0; /* neighboring blocks */
+  --chart-head-size-muted: 0.8vw;
+
+  /* ---- STREET NAME (under the axis) ---- */
+  --chart-label-color: #666666;
+  --chart-label-font: italic bold 1.4vw Helvetica, "Helvetica Neue", Arial, sans-serif;
+  --chart-label-gap: 1.2vh; /* space between the x axis and the street name */
+
+  /* ---- ARROWS ---- */
+  --chart-arrow-fill: #ffffff;
+  --chart-arrow-stroke: #8f8f8f;
+  --chart-arrow-stroke-weight: 0.6px;
+  --chart-arrow-size: 2vw; /* width */
+  --chart-arrow-hover-scale: 0.88; /* 1 = no change; below 1 shrinks on hover */
+
+  /* ---- TOOLTIP ---- */
+  --chart-tooltip-bg: #555555;
+  --chart-tooltip-border: #9a9a9a;
+  --chart-tooltip-text: #dedede;
+  --chart-tooltip-font: clamp(11px, 0.62vw, 18px) / 1.65 "Courier New", Courier, monospace;
+
+  /* ---- LAYOUT ---- */
+  --chart-baseline-y: 81vh; /* where the x axis sits (from the top of the window) */
+  --chart-plot-top: 12vh; /* how high the tallest building reaches */
+  --chart-block-width: 36vw; /* width of one block */
+  --chart-block-start: 31vw; /* left edge of the selected block */
+  --chart-slide-time: 0.6s; /* sliding between blocks */
+}
+
+.chart {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--chart-bg);
+  animation: chart-fade-in 0.35s ease-out;
+}
+@keyframes chart-fade-in {
+  from { opacity: 0; }
+}
+
+/* X axis: a full-width line, with the "selected" stretch drawn over it.
+   Both are 1px tall and squashed to their weight (a 0.6px height would round to 1px or 0). */
+.chart-baseline,
+.chart-baseline-current {
+  position: absolute;
+  top: var(--chart-baseline-y);
+  height: 1px;
+  transform-origin: center;
+}
+.chart-baseline {
+  left: 0;
+  right: 0;
+  background: var(--axis-rest-color);
+  transform: scaleY(var(--axis-rest-weight));
+}
+.chart-baseline-current {
+  left: var(--chart-block-start);
+  width: var(--chart-block-width);
+  background: var(--axis-selected-color);
+  transform: scaleY(var(--axis-selected-weight));
+}
+
+/* All blocks of one side in a row; slides left/right */
+.chart-track {
+  position: absolute;
+  left: 0;
+  top: var(--chart-plot-top);
+  height: calc(var(--chart-baseline-y) - var(--chart-plot-top));
+  transition: transform var(--chart-slide-time) cubic-bezier(0.45, 0, 0.2, 1);
+}
+.chart-block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--chart-block-width);
+  pointer-events: none; /* neighbors can't be hovered */
+  --stick: var(--chart-stick-muted);
+  --head: var(--chart-head-muted);
+  --size: var(--chart-head-size-muted);
+}
+.chart-block.current {
+  pointer-events: auto;
+  --stick: var(--chart-stick);
+  --head: var(--chart-head);
+  --size: var(--chart-head-size);
+}
+
+.chart-lollipop {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+}
+/* Hovered lollipop in the selected block turns red (plain CSS :hover; neighbors can't be
+   hovered because their block has pointer-events: none) */
+.chart-block.current .chart-lollipop:hover {
+  --head: var(--chart-head-hover);
+}
+.chart-stick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 10px; /* wide invisible hit area; the visible line is the ::after */
+}
+.chart-stick::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px; /* starts exactly at the lollipop's (pixel-snapped) position */
+  width: var(--stick-px, var(--chart-stick-weight)); /* --stick-px: weight rounded to screen pixels (street.js) */
+  background: var(--stick);
+  transition: background-color 0.4s;
+}
+.chart-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--head);
+  transition: background-color 0.25s, width 0.4s, height 0.4s;
+}
+
+.chart-label {
+  position: absolute;
+  top: calc(var(--chart-baseline-y) + var(--chart-label-gap));
+  left: var(--chart-block-start);
+  width: var(--chart-block-width);
+  text-align: center;
+  font: var(--chart-label-font);
+  color: var(--chart-label-color);
+}
+
+.chart-arrow {
+  position: absolute;
+  top: 89vh;
+  width: var(--chart-arrow-size);
+  aspect-ratio: 70 / 68;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.chart-prev { left: 3.7vw; }
+.chart-next { right: 2.9vw; }
+.chart-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: center;
+  transition: transform 0.2s ease;
+}
+/* Hover: the arrow shrinks slightly toward its center (the button itself stays put,
+   so the mouse doesn't slip off the edge while it shrinks) */
+.chart-arrow:hover:not(:disabled) svg {
+  transform: scale(var(--chart-arrow-hover-scale));
+}
+.chart-arrow polygon {
+  fill: var(--chart-arrow-fill);
+  stroke: var(--chart-arrow-stroke);
+  stroke-width: var(--chart-arrow-stroke-weight);
+  vector-effect: non-scaling-stroke;
+}
+.chart-arrow:disabled { opacity: 0.25; cursor: default; }
+
+.chart-close {
+  position: absolute;
+  top: 2vh;
+  right: 1.5vw;
+  padding: 0 0.3em;
+  border: 0;
+  background: none;
+  font: 2vw/1 Helvetica, Arial, sans-serif;
+  color: var(--chart-label-color);
+  text-decoration: none; /* it's a link back to the map */
+  cursor: pointer;
+}
+
+.chart-tooltip {
+  position: fixed;
+  padding: 0.45em 0.7em;
+  border: 1px solid var(--chart-tooltip-border);
+  border-radius: 4px;
+  background: var(--chart-tooltip-bg);
+  color: var(--chart-tooltip-text);
+  font: var(--chart-tooltip-font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: pre; /* one line per fact */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.chart-tooltip.show { opacity: 1; }
+
+/* Shown only if the page's script couldn't run (street.js removes it as soon as it starts) */
+.load-warning {
+  position: fixed;
+  top: 40vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  margin: 0;
+  padding: 1em 1.4em;
+  background: #555555;
+  color: #eeeeee;
+  font: 15px/1.5 Helvetica, Arial, sans-serif;
+  border-radius: 4px;
+}

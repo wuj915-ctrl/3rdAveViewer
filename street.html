@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>3rd Ave · Street</title>
+    <link rel="stylesheet" href="street.css" />
+    <script type="module" src="street.js"></script>
+  </head>
+  <body>
+    <!-- One block of 3rd Ave as a lollipop chart. Opened by clicking a facade on the map
+         (index.html), e.g. street.html?block=0&side=W. Logic: street.js. Look: street.css. -->
+    <main class="chart">
+      <div class="chart-baseline"></div>
+      <div class="chart-baseline-current"></div>
+      <div class="chart-track"></div>
+      <div class="chart-label"></div>
+
+      <button class="chart-arrow chart-prev" aria-label="Previous street">
+        <svg viewBox="0 0 70 68"><polygon points="0,39 70,0 53,37 70,67" /></svg>
+      </button>
+      <button class="chart-arrow chart-next" aria-label="Next street">
+        <svg viewBox="0 0 70 68"><polygon points="70,39 0,0 17,37 0,67" /></svg>
+      </button>
+      <a class="chart-close" href="index.html" aria-label="Back to map">&times;</a>
+
+      <div class="chart-tooltip"></div>
+    </main>
+
+    <p class="load-warning">
+      The chart couldn't load. Open it with VS Code's <b>Live Server</b> (Go Live)<br />
+      (opening the .html file directly from the folder blocks its scripts).
+    </p>
+  </body>
+</html>

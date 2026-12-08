@@ -1,0 +1,294 @@
+/* =========================================================
+   PAGE
+   ========================================================= */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden; /* no scrollbars around the 3D view */
+}
+html {
+  background: var(
+    --water-color
+  ); /* under everything (the sky below covers it) */
+}
+
+canvas {
+  display: block; /* removes the small gap under the canvas */
+}
+
+/* =========================================================
+   SKY (behind the map; shows above the horizon)
+   The same blue hue as the water (#e2e6e9, hue ~206°), just more saturated.
+   ========================================================= */
+:root {
+  --sky-top: hsl(206, 52%, 70%); /* top of the screen */
+  --sky-horizon: hsl(
+    206,
+    42%,
+    86%
+  ); /* lower down, toward the horizon (paler) */
+}
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* behind the map */
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--sky-top),
+    var(--sky-horizon) 70%
+  );
+}
+
+/* =========================================================
+   WATER (everywhere that isn't a borough; drawn by water.js)
+   Gray with a faint blue tint, a drifting net of connected chalky lines,
+   and ripples that follow the cursor.
+   ========================================================= */
+:root {
+  --water-color: #e2e6e9; /* light gray, barely tinted blue (lighter than Brooklyn's #d4d4d4) */
+
+  /* Lines (the connected net + the ripple rings) */
+  --water-stroke: #ffffff; /* light white */
+  --water-stroke-opacity: 0.5; /* see-through lines; lower = fainter */
+  --water-stroke-weight: 1.2; /* line thickness in pixels */
+  --water-line-chalk: 0.5; /* 0 = smooth lines, 1 = very grainy, pastel-like */
+  --water-line-spacing: 14; /* size of the gaps between lines, in map units; smaller = more lines */
+  --water-line-wobble: 0.35; /* how wavy the lines are (0 = straight-edged cells) */
+  --water-line-speed: 0.03; /* how fast the lines drift (0 = still) */
+
+  /* Ripples */
+  --water-ripple-size: 0.025; /* how big a ripple grows, relative to the zoom */
+  --water-ripple-time: 1.6; /* seconds a ripple lasts */
+}
+
+/* =========================================================
+   INFO (top left of the map): text + white cross
+   Closed: only the cross shows. Click it: the text slides in from the left and pushes
+   the cross along to the right; the cross becomes a minus. No background behind the text.
+   Edit the look with the settings in :root; the words are in index.html.
+   ========================================================= */
+:root {
+  /* Position */
+  --info-top: 18px; /* small margin from the top of the screen */
+  --info-left: 22px; /* margin from the left edge */
+  --info-gap: 18px; /* space between the text and the cross */
+
+  /* The cross / minus */
+  --info-icon-color: #ffffff; /* white */
+  --info-icon-size: 22px; /* width/height of the cross */
+  --info-icon-weight: 3.5px; /* thickness of its bars */
+  --info-icon-shadow: none; /* outline around the bars, e.g. 0 0 2px rgba(0, 0, 0, 0.45) */
+  --info-icon-hover-scale: 0.85; /* shrinks toward its center on hover (1 = no change) */
+  --info-icon-open-scale: 0.9; /* slightly smaller while open (as a minus) */
+
+  /* The text */
+  --info-text-width: min(26vw, 340px);
+  --info-text-color: #2f5d9a; /* blue */
+  --info-text-font:
+    12.5px/2 Helvetica, Arial, sans-serif; /* /2 = double line height */
+  --info-title-font:
+    bold 22px/1.2 Helvetica, Arial, sans-serif; /* title: larger than the text */
+  --info-paragraph-gap: 1em; /* space between paragraphs */
+
+  --info-bottom: 56px; /* distance of the controls (WASD / mousewheel) from the bottom edge (just above the place name) */
+
+  --info-slide-time: 0.45s;
+
+  /* "3rd Avenue", bottom-left, shown while the mouse is over / near the prism (same font as the title) */
+  --place-label-color: var(--info-text-color);
+  --place-label-font: var(--info-title-font);
+  --place-label-left: var(--info-left);
+  --place-label-bottom: 18px;
+  --place-label-fade: 0.25s; /* fade in/out time */
+}
+
+.place-label {
+  position: fixed;
+  left: var(--place-label-left);
+  bottom: var(--place-label-bottom);
+  margin: 0;
+  z-index: 19;
+  color: var(--place-label-color);
+  font: var(--place-label-font);
+  pointer-events: none; /* doesn't block the map */
+  opacity: 0;
+  transition: opacity var(--place-label-fade);
+}
+.place-label.visible {
+  opacity: 1;
+}
+
+/* Text + cross travel together. Closed, the row is shifted left by the text's width,
+   so the text is off screen and the cross sits at the top-left corner. */
+.info {
+  position: fixed;
+  top: var(--info-top);
+  bottom: var(
+    --info-bottom
+  ); /* runs down the screen, so the controls can sit at the bottom */
+  left: var(--info-left);
+  pointer-events: none; /* the empty space in this column doesn't block the map... */
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--info-gap);
+  transform: translateX(calc(-1 * (var(--info-text-width) + var(--info-gap))));
+  transition: transform var(--info-slide-time) cubic-bezier(0.45, 0, 0.2, 1);
+}
+.info.open {
+  transform: translateX(0);
+}
+
+.info-text {
+  width: var(--info-text-width);
+  align-self: stretch; /* full height of the column */
+  display: flex;
+  flex-direction: column;
+  color: var(--info-text-color);
+  font: var(--info-text-font);
+  opacity: 0;
+  transition: opacity var(--info-slide-time);
+}
+.info-text > *,
+.info-toggle {
+  pointer-events: auto; /* ...but the words and the cross still can be clicked/selected */
+}
+.info.open .info-text {
+  opacity: 1;
+}
+.info-text h1 {
+  margin: 0 0 0.5em;
+  font: var(--info-title-font);
+}
+.info-text p {
+  margin: 0 0 var(--info-paragraph-gap);
+  text-align: justify; /* lines run the full width */
+}
+/* The controls (WASD / mousewheel): pushed to the very bottom of the screen, bold, left-aligned */
+.info-text p.info-controls {
+  margin: auto 0 0; /* auto top margin = pushed to the bottom */
+  text-align: left;
+  font-weight: bold;
+}
+
+.info-toggle {
+  position: relative;
+  flex: none;
+  width: var(--info-icon-size);
+  height: var(--info-icon-size);
+  margin-top: 0; /* lines the cross up with the top of the text */
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: center;
+  transition: transform 0.2s ease;
+}
+.info-toggle:hover {
+  transform: scale(var(--info-icon-hover-scale));
+}
+.info.open .info-toggle {
+  transform: scale(var(--info-icon-open-scale));
+}
+.info.open .info-toggle:hover {
+  transform: scale(
+    calc(var(--info-icon-open-scale) * var(--info-icon-hover-scale))
+  );
+}
+/* Two bars make the cross; when open, the vertical bar folds flat → a minus */
+.info-bar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: var(--info-icon-weight);
+  background: var(--info-icon-color);
+  box-shadow: var(--info-icon-shadow);
+  transform: translate(-50%, -50%);
+  transition: transform 0.3s ease;
+}
+.info-bar-v {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.info.open .info-bar-v {
+  transform: translate(-50%, -50%) rotate(0deg);
+}
+
+/* =========================================================
+   MAP + PRISM LOOK
+   script.js reads these variables and applies them to the 3D scene.
+   Colors: any CSS color (#hex, rgb(), named colors) or "none".
+   Opacity: 0 (invisible) to 1 (solid).
+   ========================================================= */
+:root {
+  /* Every borough except Brooklyn */
+  --map-other-fill: #d2d2d2; /* light gray */
+  --map-other-stroke: none; /* no outline */
+
+  /* Brooklyn */
+  --map-brooklyn-fill: #ededed; /* lighter gray */
+  --map-brooklyn-stroke: #ffffff; /* white outline */
+
+  /* Prism floor: a still, soft gradient of these three colors blending into each other */
+  --prism-floor-color-1: #a0b685;
+  --prism-floor-color-2: #7a9562;
+  --prism-floor-color-3: #b5c38d;
+  --prism-floor-gradient-size: 14; /* how long each color takes to fade into the next, in SVG map units
+                                       (the prism is ~50 long; bigger = fewer, softer shifts) */
+
+  /* Constrictiveness chart, on the floor (from the CSV's "constrict" column, 1–10).
+     Each side's buildings reach in from their own facade toward the middle; 10 stops just
+     short of the center line. Shown as a faint wash + hatch only. */
+  --constrict-fill: #5f9fe0; /* saturated blue */
+  --constrict-fill-opacity: 0.1;
+  --constrict-hatch: #ffffff; /* white lines running across the floor */
+  --constrict-hatch-opacity: 0.45;
+  --constrict-hatch-spacing: 0.5; /* gap between hatch lines, in SVG map units (one block is ~2.4) */
+  --constrict-hatch-weight: 0.6; /* very light, in pixels */
+  --constrict-center-gap: 0.04; /* how far short of the center a 10 stops, as a share of the
+                                   floor's width (0 = touches the center line) */
+  /* 3rd Ave prism */
+  --prism-fill: #ffffff; /* pure white */
+  --prism-fill-opacity: 0.3;
+  --prism-stroke: none; /* outer edges off; #ffffff = white edges */
+  --prism-stroke-opacity: 0.8;
+  --prism-stroke-weight: 0.3; /* line thickness in pixels (1 = normal, below 1 = lighter) */
+
+  /* Walls inside the prism: each top cross line extruded down to the floor */
+  --prism-wall-fill: #ffffff; /* "none" to turn them off */
+  --prism-wall-opacity: 0.1;
+
+  /* Wall outlines: the lines down the facades + across the bottom at each block boundary
+     (the top edge is the top cross line, styled below). "none" = no outline */
+  --prism-divider-stroke: none; /* e.g. #2f5d9a for blue outlines */
+  --prism-divider-opacity: 0.8;
+  --prism-divider-weight: 0.5; /* light, in pixels */
+
+  /* Hovering a slice: the face under the mouse turns this color */
+  --slice-hover-fill: #d9c35b; /* muted yellow */
+  --slice-hover-opacity: 0.45;
+
+  /* Lines running ACROSS the top of the prism at each slice boundary: heavier than other
+     lines but softer (less opaque); the hovered line gets heavier still */
+  --facade-top-stroke: #ffffff; /* white */
+  --facade-top-weight: 1.5; /* pixels */
+  --facade-top-opacity: 0.45;
+  --facade-top-hover-weight: 3.5; /* pixels */
+  --facade-top-hover-opacity: 0.6;
+
+  /* Building lollipops (from buildings.csv) */
+  --lollipop-stick: #555555;
+  --lollipop-stick-opacity: 0.7;
+  --lollipop-stick-weight: 0.4; /* pixels */
+  --lollipop-head: #555555;
+  --lollipop-head-size: 0.03; /* flat circle radius, in SVG map units (one block is ~2.4 long) */
+
+  /* Street names shown on the map beside the hovered slice */
+  --street-label-color: #ffffff; /* white */
+  --street-label-font-family: Helvetica, Arial, sans-serif;
+  --street-label-font-weight: bold;
+  --street-label-size: 1; /* text height, in SVG map units (one block is ~2.4) */
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>3rd Ave · Snapshot</title>
+    <!-- Shared map settings (--constrict-center-gap); this page's own styles below win -->
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* ---- Settings (edit these) ---- */
+      :root {
+        --snapshot-bg: #dddddd;
+        --snapshot-label-color: #666666;
+        --snapshot-label-font: italic bold 1.4vw Helvetica, "Helvetica Neue", Arial, sans-serif;
+        --snapshot-label-y: 78vh; /* street name's distance from the top ("semi bottom") */
+        --snapshot-close-color: #666666;
+        --snapshot-close-hover-scale: 0.85; /* × shrinks slightly on hover (1 = no change) */
+
+        /* The white square in the middle, showing the block at street level */
+        --snapshot-square: #ffffff;
+        --snapshot-square-size: min(50vh, 50vw);
+        /* Everything in grays (monochrome) */
+        --snapshot-surface: #d6d6d6; /* the surfaces (vector tops joined to the floor points) */
+        --snapshot-floor: #a9a9a9;
+        --snapshot-wall-east: #b8b8b8; /* left, looking south */
+        --snapshot-wall-west: #6e6e6e; /* right */
+        --snapshot-fade: #f2f2f2; /* the tone things fade toward with distance (the far end is open) */
+        --snapshot-room-edge: #ffffff;
+        --snapshot-room-edge-weight: 1.2;
+        --snapshot-depth-fade: 0.6; /* how strongly distance pales things (0 = none, 1 = strong) */
+        /* (--constrict-center-gap comes from style.css, so the floor points match the map) */
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--snapshot-bg);
+      }
+
+      /* White square, centered on the page */
+      .snapshot-square {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: var(--snapshot-square-size);
+        height: var(--snapshot-square-size);
+        transform: translate(-50%, -50%);
+        background: var(--snapshot-square);
+      }
+      .snapshot-square canvas {
+        display: block;
+      }
+
+      /* Street name, centered, toward the bottom */
+      .snapshot-label {
+        position: fixed;
+        top: var(--snapshot-label-y);
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font: var(--snapshot-label-font);
+        color: var(--snapshot-label-color);
+      }
+
+      /* × back to the map (same as the street page) */
+      .snapshot-close {
+        position: fixed;
+        top: 2vh;
+        right: 1.5vw;
+        padding: 0 0.3em;
+        font: 2vw/1 Helvetica, Arial, sans-serif;
+        color: var(--snapshot-close-color);
+        text-decoration: none;
+        transition: transform 0.2s ease;
+      }
+      .snapshot-close:hover {
+        transform: scale(var(--snapshot-close-hover-scale)); /* shrinks toward its center */
+      }
+    </style>
+    <!-- snapshot.js: shows the street name + draws the block's street-level view -->
+    <script type="module" src="snapshot.js"></script>
+  </head>
+  <body>
+    <!-- Opened by clicking a top line across the prism on the map (snapshot.html?street=N) -->
+    <a class="snapshot-close" href="index.html" aria-label="Back to map">&times;</a>
+    <div class="snapshot-square"></div>
+    <p class="snapshot-label"></p>
+  </body>
+</html>
